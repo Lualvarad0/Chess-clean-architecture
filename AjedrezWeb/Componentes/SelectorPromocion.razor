@@ -1,11 +1,40 @@
-<div class="selector-promocion">
-    <p>Elige la pieza para la promoción:</p>
-    <button class="btn btn-outline-dark" @onclick='() => OnPiezaElegida.InvokeAsync("Dama")'>♕ Dama</button>
-    <button class="btn btn-outline-dark" @onclick='() => OnPiezaElegida.InvokeAsync("Torre")'>♖ Torre</button>
-    <button class="btn btn-outline-dark" @onclick='() => OnPiezaElegida.InvokeAsync("Alfil")'>♗ Alfil</button>
-    <button class="btn btn-outline-dark" @onclick='() => OnPiezaElegida.InvokeAsync("Caballo")'>♘ Caballo</button>
+<div class="aviso-fondo" @onkeydown="ManejarTeclaAsync">
+    <div class="aviso" role="dialog" aria-modal="true" aria-labelledby="titulo-promocion">
+        <h2 id="titulo-promocion">¡Tu peón llegó al final!</h2>
+        <p>Elige en qué pieza se convierte.</p>
+
+        <div class="opciones-promocion" tabindex="-1" @ref="Opciones">
+            @foreach (var tipo in new[] { "Dama", "Torre", "Alfil", "Caballo" })
+            {
+                <button type="button" @onclick="() => OnPiezaElegida.InvokeAsync(tipo)">
+                    <img src="@SimbolosPiezas.De(tipo, Color)" alt="" />
+                    @tipo
+                </button>
+            }
+        </div>
+
+        <div class="aviso-acciones">
+            <button type="button" class="boton boton-secundario" @onclick="() => OnCancelar.InvokeAsync()">Cancelar jugada</button>
+        </div>
+    </div>
 </div>
 
 @code {
+    [Parameter, EditorRequired] public string Color { get; set; } = "";
     [Parameter] public EventCallback<string> OnPiezaElegida { get; set; }
+    [Parameter] public EventCallback OnCancelar { get; set; }
+
+    private ElementReference Opciones;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+            await Opciones.FocusAsync();
+    }
+
+    private async Task ManejarTeclaAsync(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape")
+            await OnCancelar.InvokeAsync();
+    }
 }

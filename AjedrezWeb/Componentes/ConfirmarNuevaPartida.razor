@@ -1,0 +1,31 @@
+<div class="aviso-fondo" @onkeydown="ManejarTeclaAsync">
+    <div class="aviso" role="alertdialog" aria-modal="true" aria-labelledby="titulo-nueva-partida" aria-describedby="texto-nueva-partida">
+        <h2 id="titulo-nueva-partida">¿Empezar otra partida?</h2>
+        <p id="texto-nueva-partida">La partida actual quedará sin terminar y no podrás retomarla.</p>
+
+        <div class="aviso-acciones">
+            <button type="button" class="boton boton-secundario" @ref="BotonSeguir" @onclick="() => OnCancelar.InvokeAsync()">Seguir jugando</button>
+            <button type="button" class="boton boton-primario" @onclick="() => OnConfirmar.InvokeAsync()">Nueva partida</button>
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter] public EventCallback OnConfirmar { get; set; }
+    [Parameter] public EventCallback OnCancelar { get; set; }
+
+    private ElementReference BotonSeguir;
+
+    // El foco arranca en la opción que no pierde nada.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+            await BotonSeguir.FocusAsync();
+    }
+
+    private async Task ManejarTeclaAsync(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape")
+            await OnCancelar.InvokeAsync();
+    }
+}

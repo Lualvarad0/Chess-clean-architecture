@@ -1,51 +1,42 @@
 @using Ajedrez.Shared.Dtos
 
-<div class="marco-tablero">
-    <div class="tablero">
-        @for (int filaVisual = 7; filaVisual >= 0; filaVisual--)
+<div class="tablero">
+    @for (int filaVisual = 7; filaVisual >= 0; filaVisual--)
+    {
+        var fila = filaVisual;
+        @for (int columnaVisual = 0; columnaVisual < 8; columnaVisual++)
         {
-            var fila = filaVisual;
-            <div class="fila-tablero">
-                <span class="coordenada coordenada-fila">@(fila + 1)</span>
-                @for (int columna = 0; columna < 8; columna++)
+            var columna = columnaVisual;
+            var casilla = $"{(char)('a' + columna)}{fila + 1}";
+            var esClara = (fila + columna) % 2 != 0;
+            var pieza = ObtenerPieza(casilla);
+
+            <button type="button" class="casilla @(esClara ? "clara" : "oscura") @ClasesEstado(casilla, pieza)"
+                    aria-label="@DescribirCasilla(casilla, pieza)"
+                    @onclick="() => OnCasillaClick.InvokeAsync(casilla)">
+                @if (columna == 0)
                 {
-                    var casilla = $"{(char)('a' + columna)}{fila + 1}";
-                    var esClara = (fila + columna) % 2 != 0;
-                    var pieza = ObtenerPieza(casilla);
-                    var esSeleccionada = casilla == CasillaSeleccionada;
-                    var esDestinoLegal = DestinosLegales.Contains(casilla);
-                    var esUltimoOrigen = casilla == UltimoMovimiento?.Origen;
-                    var esUltimoDestino = casilla == UltimoMovimiento?.Destino;
-                    var claseUltimoMovimiento = esUltimoDestino && UltimoMovimientoFueCaptura
-                        ? "ultimo-movimiento-captura"
-                        : (esUltimoOrigen || esUltimoDestino ? "ultimo-movimiento" : "");
-
-                    <div class="casilla @(esClara ? "clara" : "oscura") @(esSeleccionada ? "seleccionada" : "") @(esDestinoLegal ? "destino-legal" : "") @claseUltimoMovimiento"
-                         @onclick="() => OnCasillaClick.InvokeAsync(casilla)">
-                        @if (pieza is not null)
-                        {
-                            var clavePieza = $"{casilla}:{pieza.TipoPieza}:{pieza.Color}";
-                            var esLaQueSeMovio = esUltimoDestino && UltimoMovimiento is not null;
-                            var estiloDeslizamiento = esLaQueSeMovio ? EstiloDeslizamiento(UltimoMovimiento!) : "";
-
-                            <span @key="clavePieza"
-                                  class="pieza @(pieza.Color == "Blanco" ? "pieza-blanca" : "pieza-negra") @(esLaQueSeMovio ? "pieza-en-movimiento" : "")"
-                                  style="@estiloDeslizamiento">
-                                @SimboloDePieza(pieza.TipoPieza, pieza.Color)
-                            </span>
-                        }
-                    </div>
+                    <span class="coordenada coordenada-fila">@(fila + 1)</span>
                 }
-            </div>
+                @if (fila == 0)
+                {
+                    <span class="coordenada coordenada-columna">@((char)('a' + columna))</span>
+                }
+                @if (PiezaCapturada?.Posicion == casilla)
+                {
+                    <span @key="@($"capturada:{Partida!.Historial.Count}")" class="pieza pieza-capturada" aria-hidden="true">
+                        <img src="@SimbolosPiezas.De(PiezaCapturada.TipoPieza, PiezaCapturada.Color)" alt="" draggable="false" />
+                    </span>
+                }
+                @if (pieza is not null)
+                {
+                    <span @key="@($"{casilla}:{pieza.TipoPieza}:{pieza.Color}")" class="pieza @ClasesPieza(casilla, pieza)" style="@EstiloPieza(casilla)">
+                        <img src="@SimbolosPiezas.De(pieza.TipoPieza, pieza.Color)" alt="" draggable="false" />
+                    </span>
+                }
+            </button>
         }
-        <div class="fila-coordenadas-columnas">
-            <span class="coordenada"></span>
-            @for (int columna = 0; columna < 8; columna++)
-            {
-                <span class="coordenada coordenada-columna">@((char)('a' + columna))</span>
-            }
-        </div>
-    </div>
+    }
 </div>
 
 @code {
@@ -53,26 +44,89 @@
     [Parameter] public string? CasillaSeleccionada { get; set; }
     [Parameter] public IReadOnlyList<string> DestinosLegales { get; set; } = [];
     [Parameter] public MovimientoDto? UltimoMovimiento { get; set; }
-    [Parameter] public bool UltimoMovimientoFueCaptura { get; set; }
+    [Parameter] public CasillaDto? PiezaCapturada { get; set; }
     [Parameter] public EventCallback<string> OnCasillaClick { get; set; }
+
+    // Tanto en jaque como en mate, el rey atacado es el del bando que tiene el turno.
+    private bool HayReyAtacado => Partida?.Estado == "Jaque" || Partida?.Resultado?.Motivo == "JaqueMate";
 
     private CasillaDto? ObtenerPieza(string casilla) => Partida?.Tablero.Piezas.FirstOrDefault(p => p.Posicion == casilla);
 
-    private static string SimboloDePieza(string tipo, string color) => SimbolosPiezas.De(tipo, color);
-
-    // La pieza que se acaba de mover arranca la animación desde la posición de origen: se calcula
-    // el desplazamiento en casillas y se anima con transform desde ahí hasta (0,0), dando la
-    // sensación de que la pieza se desliza en vez de simplemente aparecer en el destino.
-    private static string EstiloDeslizamiento(MovimientoDto movimiento)
+    private string ClasesEstado(string casilla, CasillaDto? pieza)
     {
-        int colOrigen = movimiento.Origen[0] - 'a';
-        int filaOrigen = movimiento.Origen[1] - '1';
-        int colDestino = movimiento.Destino[0] - 'a';
-        int filaDestino = movimiento.Destino[1] - '1';
+        var clases = new List<string>();
 
-        int deltaX = colOrigen - colDestino;
-        int deltaY = filaDestino - filaOrigen;
+        if (casilla == UltimoMovimiento?.Origen || casilla == UltimoMovimiento?.Destino)
+            clases.Add("ultimo-movimiento");
+        if (casilla == UltimoMovimiento?.Destino && PiezaCapturada is not null)
+            clases.Add("captura");
+        if (casilla == CasillaSeleccionada)
+            clases.Add("seleccionada");
+        if (DestinosLegales.Contains(casilla))
+            clases.Add(pieza is null ? "destino-legal" : "destino-captura");
+        if (HayReyAtacado && pieza?.TipoPieza == "Rey" && pieza.Color == Partida!.TurnoActual)
+            clases.Add("rey-atacado");
 
-        return $"--desde-x:{deltaX};--desde-y:{deltaY};";
+        return string.Join(' ', clases);
+    }
+
+    private string DescribirCasilla(string casilla, CasillaDto? pieza)
+    {
+        var contenido = pieza is null ? "vacía" : $"{pieza.TipoPieza} {pieza.Color}";
+        return DestinosLegales.Contains(casilla) ? $"{casilla}, {contenido}, destino posible" : $"{casilla}, {contenido}";
+    }
+
+    // El <span> se encarga del recorrido y el <img> del gesto (salto, balanceo, caída). Al ir en
+    // elementos distintos, ambas animaciones se combinan sin pisarse.
+    private string ClasesPieza(string casilla, CasillaDto pieza)
+    {
+        var clases = new List<string>();
+        var enJuego = Partida!.Id != Guid.Empty && Partida.Estado != "Finalizada";
+
+        if (Partida.Id != Guid.Empty && Partida.Historial.Count == 0)
+            clases.Add("pieza-entrando");
+        if (enJuego && pieza.Color == Partida.TurnoActual)
+            clases.Add("pieza-jugable");
+        if (casilla == CasillaSeleccionada)
+            clases.Add("pieza-tomada");
+        if (OrigenDelDeslizamiento(casilla) is not null)
+            clases.Add(pieza.TipoPieza == "Caballo" ? "pieza-en-movimiento pieza-salta" : "pieza-en-movimiento");
+        if (HayReyAtacado && pieza.TipoPieza == "Rey" && pieza.Color == Partida.TurnoActual)
+            clases.Add(enJuego ? "rey-en-jaque" : "rey-en-mate");
+
+        return string.Join(' ', clases);
+    }
+
+    private string EstiloPieza(string casilla)
+    {
+        if (OrigenDelDeslizamiento(casilla) is not { } origen)
+            return $"--columna:{casilla[0] - 'a'};";
+
+        // Se calcula el desplazamiento en casillas y se anima con transform desde ahí hasta (0,0).
+        int deltaX = origen[0] - casilla[0];
+        int deltaY = casilla[1] - origen[1];
+        int duracion = 260 + 25 * Math.Max(Math.Abs(deltaX), Math.Abs(deltaY));
+
+        return $"--desde-x:{deltaX};--desde-y:{deltaY};--duracion:{duracion}ms;";
+    }
+
+    // De dónde viene la pieza que ahora está en esta casilla, si se movió en la última jugada.
+    // En el enroque son dos: el rey y la torre que lo acompaña.
+    private string? OrigenDelDeslizamiento(string casilla)
+    {
+        if (UltimoMovimiento is null)
+            return null;
+
+        if (casilla == UltimoMovimiento.Destino)
+            return UltimoMovimiento.Origen;
+
+        var esEnroque = UltimoMovimiento.PiezaMovida == "Rey" && Math.Abs(UltimoMovimiento.Origen[0] - UltimoMovimiento.Destino[0]) == 2;
+        if (!esEnroque)
+            return null;
+
+        var fila = UltimoMovimiento.Destino[1];
+        var (torreOrigen, torreDestino) = UltimoMovimiento.Destino[0] == 'g' ? ($"h{fila}", $"f{fila}") : ($"a{fila}", $"d{fila}");
+
+        return casilla == torreDestino ? torreOrigen : null;
     }
 }

@@ -1,0 +1,40 @@
+<div class="franja @(Activa ? "franja-activa" : "")">
+    <span class="franja-ficha @(Color == "Blanco" ? "ficha-blanca" : "ficha-negra")" aria-hidden="true"></span>
+
+    <div class="franja-nombre">
+        <strong>@(Color == "Blanco" ? "Blancas" : "Negras")</strong>
+        @if (Detalle is not null)
+        {
+            <span>@Detalle</span>
+        }
+    </div>
+
+    <div class="franja-capturas">
+        @foreach (var grupo in Capturas.GroupBy(tipo => tipo))
+        {
+            <span class="franja-capturas-grupo">
+                @foreach (var tipo in grupo)
+                {
+                    <img src="@SimbolosPiezas.De(tipo, ColorRival)" alt="@tipo capturado" />
+                }
+            </span>
+        }
+        @if (Ventaja > 0)
+        {
+            <span class="franja-ventaja" title="Ventaja de material">+@Ventaja</span>
+        }
+    </div>
+
+    <span class="franja-estado">@Estado</span>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Color { get; set; } = "";
+    [Parameter] public string? Detalle { get; set; }
+    [Parameter] public bool Activa { get; set; }
+    [Parameter] public string? Estado { get; set; }
+    [Parameter] public IReadOnlyList<string> Capturas { get; set; } = [];
+    [Parameter] public int Ventaja { get; set; }
+
+    private string ColorRival => Color == "Blanco" ? "Negro" : "Blanco";
+}

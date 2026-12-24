@@ -1,0 +1,40 @@
+<div class="aviso-fondo">
+    <div class="aviso selector-nivel" role="dialog" aria-modal="true" aria-labelledby="titulo-nivel" aria-describedby="texto-nivel" tabindex="-1" @ref="Aviso">
+        <h2 id="titulo-nivel">Elige la dificultad</h2>
+        <p id="texto-nivel">Juegas con blancas. Puedes cambiar el nivel durante la partida.</p>
+
+        @if (MensajeError is not null)
+        {
+            <div class="alerta-error" role="alert">@MensajeError</div>
+        }
+
+        <div class="opciones-nivel">
+            <button type="button" class="opcion-nivel" disabled="@Deshabilitado" @onclick='() => OnNivelElegido.InvokeAsync("Facil")'>
+                <strong>Fácil</strong>
+                <span>Prueba aperturas variadas y calcula pocas jugadas. Ideal para aprender.</span>
+            </button>
+            <button type="button" class="opcion-nivel" disabled="@Deshabilitado" @onclick='() => OnNivelElegido.InvokeAsync("Dificil")'>
+                <strong>Difícil</strong>
+                <span>Repite las líneas que le han funcionado y calcula más lejos.</span>
+            </button>
+            <button type="button" class="opcion-nivel" disabled="@Deshabilitado" @onclick='() => OnNivelElegido.InvokeAsync("Profesional")'>
+                <strong>Profesional</strong>
+                <span>Juega siempre su mejor línea conocida, a la mayor profundidad.</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter] public bool Deshabilitado { get; set; }
+    [Parameter] public string? MensajeError { get; set; }
+    [Parameter] public EventCallback<string> OnNivelElegido { get; set; }
+
+    private ElementReference Aviso;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+            await Aviso.FocusAsync();
+    }
+}
