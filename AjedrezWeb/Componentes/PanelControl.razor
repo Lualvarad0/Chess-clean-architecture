@@ -1,33 +1,40 @@
 <div class="panel-control">
-    <button class="btn btn-primary" @onclick="() => OnNuevaPartida.InvokeAsync()">Nueva partida</button>
+    <fieldset class="control-nivel">
+        <legend>Nivel de la IA</legend>
+        <div class="segmentos">
+            @foreach (var (valor, etiqueta) in Niveles)
+            {
+                <label>
+                    <input type="radio" name="nivel-ia" value="@valor" checked="@(Nivel == valor)"
+                           @onchange="() => OnNivelCambiado.InvokeAsync(valor)" />
+                    <span>@etiqueta</span>
+                </label>
+            }
+        </div>
+    </fieldset>
 
-    <label class="control-nivel">
-        Nivel de la IA:
-        <select @onchange="e => OnNivelCambiado.InvokeAsync(e.Value!.ToString())">
-            <option value="Facil" selected="@(Nivel == "Facil")">Fácil</option>
-            <option value="Dificil" selected="@(Nivel == "Dificil")">Difícil</option>
-            <option value="Profesional" selected="@(Nivel == "Profesional")">Profesional</option>
-        </select>
-    </label>
-
-    <label class="control-checkbox">
-        <input type="checkbox" checked="@IaAutomatica" @onchange="e => OnIaAutomaticaCambiada.InvokeAsync((bool)e.Value!)" />
-        La IA juega automáticamente
+    <label class="control-interruptor">
+        <span>La IA responde sola</span>
+        <input type="checkbox" role="switch" checked="@IaAutomatica" @onchange="e => OnIaAutomaticaCambiada.InvokeAsync((bool)e.Value!)" />
     </label>
 
     @if (!IaAutomatica)
     {
-        <button class="btn btn-secondary" disabled="@Deshabilitado" @onclick="() => OnJugadaIA.InvokeAsync()">
-            Jugada de la IA
+        <button type="button" class="boton boton-secundario" disabled="@Deshabilitado" @onclick="() => OnJugadaIA.InvokeAsync()">
+            Pedir jugada a la IA
         </button>
     }
 </div>
 
 @code {
+    private static readonly (string Valor, string Etiqueta)[] Niveles =
+    [
+        ("Facil", "Fácil"), ("Dificil", "Difícil"), ("Profesional", "Profesional")
+    ];
+
     [Parameter] public string Nivel { get; set; } = "Dificil";
     [Parameter] public bool IaAutomatica { get; set; } = true;
     [Parameter] public bool Deshabilitado { get; set; }
-    [Parameter] public EventCallback OnNuevaPartida { get; set; }
     [Parameter] public EventCallback OnJugadaIA { get; set; }
     [Parameter] public EventCallback<string> OnNivelCambiado { get; set; }
     [Parameter] public EventCallback<bool> OnIaAutomaticaCambiada { get; set; }
