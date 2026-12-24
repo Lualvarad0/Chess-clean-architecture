@@ -1,136 +1,242 @@
-.marco-tablero {
-    display: inline-block;
-    padding: 14px;
-    background: linear-gradient(155deg, #6b4a2e, #4a3220);
-    border-radius: 10px;
-    box-shadow: 0 18px 40px -14px rgba(0, 0, 0, 0.6), inset 0 0 0 1px rgba(255, 255, 255, 0.06);
-}
-
 .tablero {
-    display: inline-block;
-}
-
-.fila-tablero {
-    display: flex;
-}
-
-.coordenada {
-    width: 22px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 0.75rem;
-    color: #e9d9b8;
-    font-family: 'Inter', sans-serif;
+    width: var(--lado);
+    height: var(--lado);
+    display: grid;
+    grid-template: repeat(8, 1fr) / repeat(8, 1fr);
     user-select: none;
-}
-
-.fila-coordenadas-columnas {
-    display: flex;
 }
 
 .casilla {
-    width: 64px;
-    height: 64px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 42px;
-    line-height: 1;
-    cursor: pointer;
-    user-select: none;
     position: relative;
-    transition: background-color 150ms ease;
+    min-width: 0;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    cursor: pointer;
 }
 
 .clara {
-    background-color: #f0d9b5;
+    background-color: var(--casilla-clara);
+    color: #3b6575;
 }
 
 .oscura {
-    background-color: #b58863;
+    background-color: var(--casilla-oscura);
+    color: var(--tinta);
 }
 
-.casilla:hover {
-    filter: brightness(1.08);
+.casilla:focus-visible {
+    outline: 3px solid var(--tinta);
+    outline-offset: -3px;
 }
 
-.seleccionada {
-    box-shadow: inset 0 0 0 3px #2b6cb0;
+.coordenada {
+    position: absolute;
+    font-size: clamp(0.6rem, calc(var(--lado) / 55), 0.8rem);
+    font-weight: 600;
+    line-height: 1;
 }
 
-.destino-legal::after {
+.coordenada-fila {
+    top: 6%;
+    left: 6%;
+}
+
+.coordenada-columna {
+    right: 6%;
+    bottom: 6%;
+}
+
+/* Amarillo = dónde está la acción. Rojo = solo el rey atacado. */
+.ultimo-movimiento.clara {
+    background-color: #f6e08d;
+}
+
+.ultimo-movimiento.oscura {
+    background-color: #d9bd55;
+}
+
+.seleccionada.clara,
+.seleccionada.oscura {
+    background-color: var(--amarillo);
+    box-shadow: inset 0 0 0 3px var(--tinta);
+}
+
+.rey-atacado.clara,
+.rey-atacado.oscura {
+    background-color: var(--rojo);
+}
+
+.destino-legal::after,
+.destino-captura::after {
     content: "";
     position: absolute;
-    width: 18px;
-    height: 18px;
     border-radius: 50%;
-    background-color: rgba(43, 108, 176, 0.55);
     pointer-events: none;
 }
 
-.ultimo-movimiento {
-    box-shadow: inset 0 0 0 9999px rgba(255, 213, 79, 0.4);
+.destino-legal::after {
+    inset: 36%;
+    background-color: var(--tinta);
+    opacity: 0.6;
 }
 
-.ultimo-movimiento-captura {
-    box-shadow: inset 0 0 0 9999px rgba(248, 81, 73, 0.45);
-    animation: destello-captura 550ms ease-out;
+.destino-captura::after {
+    inset: 5%;
+    border: calc(var(--lado) / 120) solid var(--tinta);
+    opacity: 0.7;
+}
+
+@media (hover: hover) {
+    .destino-legal:hover,
+    .destino-captura:hover {
+        background-color: var(--amarillo);
+    }
+}
+
+.captura {
+    animation: destello-captura 450ms ease-out;
 }
 
 @keyframes destello-captura {
-    0% {
-        box-shadow: inset 0 0 0 9999px rgba(248, 81, 73, 0.85);
+    from {
+        background-color: var(--rojo);
     }
-    100% {
-        box-shadow: inset 0 0 0 9999px rgba(248, 81, 73, 0.45);
-    }
-}
-
-.pieza-blanca {
-    color: #fefefe;
-    -webkit-text-stroke: 1px #1a1a1a;
-}
-
-.pieza-negra {
-    color: #1a1a1a;
 }
 
 .pieza {
-    display: inline-block;
-    animation: aparecer-pieza 0.25s ease-out;
-    filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.25));
+    position: absolute;
+    inset: 4%;
+    pointer-events: none;
 }
 
-@keyframes aparecer-pieza {
-    from {
-        transform: scale(0.3);
-        opacity: 0;
-    }
-    to {
-        transform: scale(1);
-        opacity: 1;
+.pieza img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    transform-origin: 50% 90%;
+    transition: transform 140ms ease-out;
+}
+
+/* ---------- Tomar una pieza: se levanta y se balancea hasta que la sueltas ---------- */
+
+@media (hover: hover) {
+    .casilla:hover .pieza-jugable img {
+        transform: translateY(-5%) scale(1.05);
     }
 }
 
-/* La pieza que se acaba de mover no usa el fundido genérico: se desliza desde su casilla de
-   origen (--desde-x/--desde-y, en casillas de 64px) hasta su posición final. Va después de
-   .pieza en el archivo para ganarle en orden de aparición con la misma especificidad. */
+.pieza-tomada {
+    z-index: 2;
+}
+
+.pieza-tomada img {
+    filter: drop-shadow(0 7px 4px rgb(20 38 46 / 0.35));
+    animation: tomar 160ms ease-out, balancear 900ms 160ms ease-in-out infinite alternate;
+}
+
+@keyframes tomar {
+    from { transform: none; }
+    to { transform: translateY(-9%) scale(1.1) rotate(-4deg); }
+}
+
+@keyframes balancear {
+    from { transform: translateY(-9%) scale(1.1) rotate(-4deg); }
+    to { transform: translateY(-9%) scale(1.1) rotate(4deg); }
+}
+
+/* ---------- Mover: recorre el camino, se eleva a la mitad y se asienta al caer ---------- */
+
 .pieza-en-movimiento {
-    animation: deslizar-pieza 280ms cubic-bezier(0.22, 0.7, 0.28, 1);
+    z-index: 3;
+    animation: recorrer var(--duracion) cubic-bezier(0.45, 0.05, 0.35, 1) backwards;
 }
 
-@keyframes deslizar-pieza {
-    from {
-        transform: translate(calc(var(--desde-x, 0) * 64px), calc(var(--desde-y, 0) * 64px));
-    }
+.pieza-en-movimiento img {
+    --altura: -12%;
+    --tamano: 1.1;
+    animation: elevar var(--duracion) ease-in-out, asentar 200ms var(--duracion) ease-out;
+}
+
+.pieza-salta img {
+    --altura: -60%;
+    --tamano: 1.25;
+}
+
+/* La pieza mide el 92% de la casilla: una casilla equivale a 100% / 0.92 de su propio tamaño. */
+@keyframes recorrer {
+    from { transform: translate(calc(var(--desde-x) * 108.7%), calc(var(--desde-y) * 108.7%)); }
+}
+
+@keyframes elevar {
+    50% { transform: translateY(var(--altura)) scale(var(--tamano)); }
+}
+
+@keyframes asentar {
+    35% { transform: scale(1.1, 0.86); }
+    70% { transform: scale(0.97, 1.04); }
+}
+
+/* ---------- Captura: la pieza sale despedida cuando llega la otra ---------- */
+
+.pieza-capturada {
+    z-index: 4;
+    animation: salir-despedida 480ms 230ms cubic-bezier(0.2, 0.7, 0.5, 1) forwards;
+}
+
+@keyframes salir-despedida {
+    40% { opacity: 1; }
     to {
-        transform: translate(0, 0);
+        opacity: 0;
+        transform: translate(75%, -85%) rotate(130deg) scale(0.6);
+    }
+}
+
+/* ---------- El rey: tiembla en jaque y cae en el mate ---------- */
+
+.rey-en-jaque img {
+    animation: temblar 420ms 300ms ease-in-out;
+}
+
+@keyframes temblar {
+    15%, 55% { transform: translateX(-7%) rotate(-5deg); }
+    35%, 75% { transform: translateX(7%) rotate(5deg); }
+}
+
+.rey-en-mate img {
+    animation: caer 800ms 450ms cubic-bezier(0.5, 0, 0.8, 0.6) forwards;
+}
+
+@keyframes caer {
+    25% { transform: rotate(-9deg); }
+    75% { transform: translate(-40%, -28%) rotate(88deg); }
+    87% { transform: translate(-40%, -28%) rotate(78deg); }
+    to { transform: translate(-40%, -28%) rotate(88deg); }
+}
+
+/* ---------- Partida nueva: las piezas caen en su sitio, columna por columna ---------- */
+
+.pieza-entrando {
+    animation: entrar 360ms calc(var(--columna) * 45ms) cubic-bezier(0.3, 1.4, 0.5, 1) backwards;
+}
+
+@keyframes entrar {
+    from {
+        opacity: 0;
+        transform: translateY(-55%);
     }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .pieza, .ultimo-movimiento-captura, .pieza-en-movimiento {
+    .captura,
+    .pieza,
+    .pieza img {
         animation: none;
+        transition: none;
+    }
+
+    .pieza-capturada {
+        display: none;
     }
 }

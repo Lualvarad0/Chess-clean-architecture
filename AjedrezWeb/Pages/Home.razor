@@ -4,92 +4,75 @@
 
 <PageTitle>Ajedrez</PageTitle>
 
-<h1>Ajedrez</h1>
+<div class="mesa">
+    <section class="mesa-tablero" aria-label="Tablero">
+        <FranjaJugador Color="Negro" Detalle="@DetalleJugador("Negro")" Activa="@EsTurnoDe("Negro")" Estado="@EstadoJugador("Negro")"
+                       Capturas="@PiezasCapturadasDe("Blanco")" Ventaja="@(-DiferenciaMaterial)" />
 
-@if (MensajeError is not null)
-{
-    <div class="alerta-error">@MensajeError</div>
-}
-
-@if (MostrarSelectorNivel)
-{
-    <SelectorNivelModal OnNivelElegido="ElegirNivelInicialAsync" />
-}
-else if (Partida is null)
-{
-    <p>Cargando...</p>
-}
-else
-{
-    @if (MostrarNotificacionJaque)
-    {
-        <div class="notificacion-jaque">¡Jaque!</div>
-    }
-
-    <div class="contenedor-juego">
-        <div class="columna-tablero">
-            <Tablero Partida="Partida" CasillaSeleccionada="@CasillaSeleccionada" DestinosLegales="DestinosLegales"
-                     UltimoMovimiento="UltimoMovimiento" UltimoMovimientoFueCaptura="UltimoMovimientoFueCaptura"
+        <div class="mesa-casillas">
+            <Tablero @key="@(Partida?.Id ?? Guid.Empty)" Partida="@Partida" CasillaSeleccionada="@CasillaSeleccionada" DestinosLegales="DestinosLegales"
+                     UltimoMovimiento="UltimoMovimiento" PiezaCapturada="PiezaCapturada"
                      OnCasillaClick="ManejarClickCasillaAsync" />
 
-            @if (PromocionPendiente is not null)
+            @if (Partida is null)
             {
-                <SelectorPromocion OnPiezaElegida="CompletarPromocionAsync" />
+                <SelectorNivel Deshabilitado="Cargando" MensajeError="@MensajeError" OnNivelElegido="ElegirNivelInicialAsync" />
             }
-
-            <div class="estado-partida">
-                <span class="insignia insignia-turno" style="--turno-color:@(Partida.TurnoActual == "Blanco" ? "#fefefe" : "#1a1a1a")">
-                    Turno: @Partida.TurnoActual
-                </span>
-                <span class="insignia @ClaseInsigniaEstado">@TraducirEstado(Partida.Estado)</span>
-                @if (Partida.Resultado is not null)
-                {
-                    <span class="resultado-partida">
-                        @Partida.Resultado.Motivo@(Partida.Resultado.Ganador is not null ? $" — gana {Partida.Resultado.Ganador}" : "")
-                    </span>
-                }
-            </div>
-
-            <div class="bandeja-capturadas">
-                <div class="fila-capturadas">
-                    <span class="etiqueta">Capturadas (blancas)</span>
-                    @foreach (var simbolo in PiezasCapturadasDe("Blanco"))
-                    {
-                        <span>@simbolo</span>
-                    }
-                </div>
-                <div class="fila-capturadas">
-                    <span class="etiqueta">Capturadas (negras)</span>
-                    @foreach (var simbolo in PiezasCapturadasDe("Negro"))
-                    {
-                        <span>@simbolo</span>
-                    }
-                </div>
-            </div>
-
-            @if (UltimoMovimiento is not null)
+            else if (ConfirmandoNuevaPartida)
             {
-                <p class="ultimo-movimiento-texto">
-                    Último movimiento: <strong>@($"{UltimoMovimiento.Origen}-{UltimoMovimiento.Destino}")</strong>
-                    @(UltimoMovimientoFueCaptura ? " (captura)" : "")
-                </p>
+                <ConfirmarNuevaPartida OnConfirmar="VolverAElegirNivel" OnCancelar="() => ConfirmandoNuevaPartida = false" />
             }
-
-            @if (Cargando)
+            else if (PromocionPendiente is not null)
             {
-                <p class="indicador-pensando">La IA está pensando…</p>
+                <SelectorPromocion Color="@Partida.TurnoActual" OnPiezaElegida="CompletarPromocionAsync" OnCancelar="CancelarPromocion" />
+            }
+            else if (Partida.Resultado is not null && !AnuncioCerrado)
+            {
+                <AnuncioResultado Titulo="@TituloResultado(Partida.Resultado)" Motivo="@TraducirMotivo(Partida.Resultado.Motivo)"
+                                  ColorPieza="@(Partida.Resultado.Ganador ?? "Blanco")" EsDerrota="@(IaAutomatica && Partida.Resultado.Ganador == "Negro")"
+                                  OnNuevaPartida="VolverAElegirNivel" OnCerrar="() => AnuncioCerrado = true" />
             }
         </div>
 
-        <div class="panel-inferior">
-            <PanelControl Nivel="@Nivel" IaAutomatica="IaAutomatica" Deshabilitado="@(Cargando || PartidaTerminada)"
-                          OnNuevaPartida="ReiniciarPartidaAsync" OnJugadaIA="PedirJugadaIAAsync"
-                          OnNivelCambiado="n => Nivel = n" OnIaAutomaticaCambiada="v => IaAutomatica = v" />
+        <FranjaJugador Color="Blanco" Detalle="@DetalleJugador("Blanco")" Activa="@EsTurnoDe("Blanco")" Estado="@EstadoJugador("Blanco")"
+                       Capturas="@PiezasCapturadasDe("Negro")" Ventaja="@DiferenciaMaterial" />
+    </section>
+
+    <aside class="mesa-panel">
+        <header class="panel-encabezado">
+            <h1>Ajedrez</h1>
+            @if (Partida is not null)
+            {
+                <button type="button" class="boton @(PartidaTerminada ? "boton-primario" : "boton-secundario")" disabled="@Cargando"
+                        @onclick="PedirNuevaPartida">
+                    Nueva partida
+                </button>
+            }
+        </header>
+
+        @if (Partida is not null)
+        {
+            @if (MensajeError is not null)
+            {
+                <div class="alerta-error" role="alert">@MensajeError</div>
+            }
+
+            @if (Partida.Resultado is not null)
+            {
+                <div class="resultado-partida" role="status">
+                    <h2>@TituloResultado(Partida.Resultado)</h2>
+                    <p>@TraducirMotivo(Partida.Resultado.Motivo)</p>
+                </div>
+            }
 
             <HistorialMovimientos Movimientos="Partida.Historial" Modo="@ModoHistorial" OnModoCambiado="m => ModoHistorial = m" />
-        </div>
-    </div>
-}
+
+            <PanelControl Nivel="@Nivel" IaAutomatica="IaAutomatica" Deshabilitado="@(Cargando || PartidaTerminada || ConfirmandoNuevaPartida || PromocionPendiente is not null)"
+                          OnJugadaIA="PedirJugadaIAAsync"
+                          OnNivelCambiado="n => Nivel = n" OnIaAutomaticaCambiada="v => IaAutomatica = v" />
+        }
+    </aside>
+</div>
 
 @code {
     private static readonly (string Tipo, int CantidadInicial)[] ConteoInicialPorTipo =
@@ -97,7 +80,6 @@ else
         ("Dama", 1), ("Torre", 2), ("Alfil", 2), ("Caballo", 2), ("Peon", 8)
     ];
 
-    private bool MostrarSelectorNivel = true;
     private PartidaDto? Partida;
     private string? CasillaSeleccionada;
     private IReadOnlyList<string> DestinosLegales = [];
@@ -107,40 +89,74 @@ else
     private string ModoHistorial = "Nombres";
     private bool IaAutomatica = true;
     private string? PromocionPendiente;
-    private bool UltimoMovimientoFueCaptura;
-    private bool MostrarNotificacionJaque;
-    private string? EstadoAnterior;
+    private bool ConfirmandoNuevaPartida;
+    private bool AnuncioCerrado;
+    private CasillaDto? PiezaCapturada;
+    private bool IaPensando;
     private bool _procesandoClick;
 
     private bool PartidaTerminada => Partida?.Estado == "Finalizada";
     private MovimientoDto? UltimoMovimiento => Partida is { Historial.Count: > 0 } ? Partida.Historial[^1] : null;
 
-    private string ClaseInsigniaEstado => Partida?.Estado switch
+    // Positiva si van mejor las blancas, negativa si van mejor las negras.
+    private int DiferenciaMaterial => Partida?.Tablero.Piezas.Sum(p => p.Color == "Blanco" ? ValorPieza(p.TipoPieza) : -ValorPieza(p.TipoPieza)) ?? 0;
+
+    private bool EsTurnoDe(string color) => Partida is not null && !PartidaTerminada && Partida.TurnoActual == color;
+
+    private string? DetalleJugador(string color)
     {
-        "Jaque" => "insignia-estado-jaque",
-        "Finalizada" => "insignia-estado-finalizada",
-        _ => "insignia-estado-encurso"
-    };
+        if (Partida is null || !IaAutomatica)
+            return null;
+
+        return color == "Blanco" ? "Tú" : $"IA, nivel {TraducirNivel(Nivel)}";
+    }
+
+    private string? EstadoJugador(string color)
+    {
+        if (PartidaTerminada)
+            return Partida!.Resultado?.Ganador == color ? "Gana" : null;
+
+        if (!EsTurnoDe(color))
+            return null;
+
+        if (IaPensando)
+            return "Pensando…";
+
+        return Partida!.Estado == "Jaque" ? "En jaque" : "Le toca";
+    }
 
     private async Task ElegirNivelInicialAsync(string nivel)
     {
         Nivel = nivel;
-        MostrarSelectorNivel = false;
         await IniciarPartidaAsync();
     }
 
-    private async Task ReiniciarPartidaAsync() => await IniciarPartidaAsync();
+    // Solo se pregunta si hay algo que perder: con la partida sin jugadas o ya terminada, se pasa directo a elegir nivel.
+    private void PedirNuevaPartida()
+    {
+        if (Partida is { Historial.Count: > 0 } && !PartidaTerminada)
+            ConfirmandoNuevaPartida = true;
+        else
+            VolverAElegirNivel();
+    }
+
+    // Sin partida, el tablero queda vacío y aparece el cuadro para elegir la dificultad.
+    private void VolverAElegirNivel()
+    {
+        Partida = null;
+        MensajeError = null;
+        CasillaSeleccionada = null;
+        DestinosLegales = [];
+        PromocionPendiente = null;
+        ConfirmandoNuevaPartida = false;
+        PiezaCapturada = null;
+        AnuncioCerrado = false;
+    }
 
     private async Task IniciarPartidaAsync()
     {
         Cargando = true;
         MensajeError = null;
-        CasillaSeleccionada = null;
-        DestinosLegales = [];
-        PromocionPendiente = null;
-        UltimoMovimientoFueCaptura = false;
-        MostrarNotificacionJaque = false;
-        EstadoAnterior = null;
 
         try
         {
@@ -176,7 +192,7 @@ else
 
     private async Task ProcesarClickCasillaAsync(string casilla)
     {
-        if (Partida is null || Cargando || PartidaTerminada || PromocionPendiente is not null)
+        if (Partida is null || Cargando || PartidaTerminada || ConfirmandoNuevaPartida || PromocionPendiente is not null)
             return;
 
         if (CasillaSeleccionada is null)
@@ -234,6 +250,13 @@ else
         }
     }
 
+    private void CancelarPromocion()
+    {
+        PromocionPendiente = null;
+        CasillaSeleccionada = null;
+        DestinosLegales = [];
+    }
+
     private async Task CompletarPromocionAsync(string pieza)
     {
         if (PromocionPendiente is null)
@@ -261,9 +284,6 @@ else
 
                 if (IaAutomatica && !PartidaTerminada)
                 {
-                    // Pausa mínima solo para separar visualmente tu jugada de la respuesta de la
-                    // IA (que ahora se desliza, ya no aparece de golpe) sin sentirse lenta.
-                    await Task.Delay(120);
                     await PedirJugadaIAInternoAsync();
                 }
             }
@@ -297,33 +317,34 @@ else
         if (Partida is null || PartidaTerminada)
             return;
 
-        var resultado = await ApiClient.ObtenerJugadaIAAsync(Partida.Id, Nivel);
-        if (resultado.Exitoso)
-            ActualizarPartida(resultado.Datos!);
-        else
-            MensajeError = resultado.MensajeError;
+        // Sin este render explícito Blazor no repinta hasta que termina todo el manejador, y tu
+        // propia jugada no se vería hasta que la IA contestara.
+        IaPensando = true;
+        StateHasChanged();
+
+        try
+        {
+            // Aunque la IA conteste al instante, se espera a que termine la animación de la jugada anterior.
+            var animacionAnterior = Task.Delay(650);
+            var resultado = await ApiClient.ObtenerJugadaIAAsync(Partida.Id, Nivel);
+            await animacionAnterior;
+            if (resultado.Exitoso)
+                ActualizarPartida(resultado.Datos!);
+            else
+                MensajeError = resultado.MensajeError;
+        }
+        finally
+        {
+            IaPensando = false;
+        }
     }
 
     private void ActualizarPartida(PartidaDto nueva)
     {
-        int piezasAntes = Partida?.Tablero.Piezas.Count ?? nueva.Tablero.Piezas.Count;
-        UltimoMovimientoFueCaptura = nueva.Tablero.Piezas.Count < piezasAntes;
+        // La capturada es la pieza del bando que ahora tiene el turno que ya no está donde estaba.
+        // Se busca así, y no en la casilla de destino, para que también funcione la captura al paso.
+        PiezaCapturada = Partida?.Tablero.Piezas.FirstOrDefault(p => p.Color == nueva.TurnoActual && !nueva.Tablero.Piezas.Contains(p));
         Partida = nueva;
-
-        if (nueva.Estado == "Jaque" && EstadoAnterior != "Jaque")
-        {
-            MostrarNotificacionJaque = true;
-            _ = OcultarNotificacionJaqueLuegoAsync();
-        }
-
-        EstadoAnterior = nueva.Estado;
-    }
-
-    private async Task OcultarNotificacionJaqueLuegoAsync()
-    {
-        await Task.Delay(2200);
-        MostrarNotificacionJaque = false;
-        StateHasChanged();
     }
 
     private IReadOnlyList<string> PiezasCapturadasDe(string color)
@@ -338,17 +359,48 @@ else
         {
             int capturadas = cantidadInicial - actuales[tipo].Count();
             for (int i = 0; i < capturadas; i++)
-                resultado.Add(SimbolosPiezas.De(tipo, color));
+                resultado.Add(tipo);
         }
 
         return resultado;
     }
 
-    private static string TraducirEstado(string estado) => estado switch
+    private static int ValorPieza(string tipo) => tipo switch
     {
-        "EnCurso" => "En curso",
-        "Jaque" => "¡Jaque!",
-        "Finalizada" => "Finalizada",
-        _ => estado
+        "Dama" => 9,
+        "Torre" => 5,
+        "Alfil" or "Caballo" => 3,
+        "Peon" => 1,
+        _ => 0
+    };
+
+    private static string TraducirNivel(string nivel) => nivel switch
+    {
+        "Facil" => "fácil",
+        "Dificil" => "difícil",
+        "Profesional" => "profesional",
+        _ => nivel
+    };
+
+    // Contra la IA llevas las blancas; si está apagada juegan dos personas y no hay un "tú".
+    private string TituloResultado(ResultadoPartidaDto resultado) => resultado.Ganador switch
+    {
+        "Blanco" when IaAutomatica => "¡Ganaste!",
+        "Negro" when IaAutomatica => "Perdiste",
+        "Blanco" => "Ganan las blancas",
+        "Negro" => "Ganan las negras",
+        _ => "Tablas"
+    };
+
+    private static string TraducirMotivo(string motivo) => motivo switch
+    {
+        "JaqueMate" => "Por jaque mate",
+        "Ahogado" => "Por rey ahogado",
+        "RepeticionTriple" => "Por triple repetición",
+        "MaterialInsuficiente" => "Por material insuficiente",
+        "Regla50Movimientos" => "Por la regla de los 50 movimientos",
+        "Acuerdo" => "De común acuerdo",
+        "Abandono" => "Por abandono",
+        _ => motivo
     };
 }

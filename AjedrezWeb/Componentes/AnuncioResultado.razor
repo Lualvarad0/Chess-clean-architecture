@@ -1,0 +1,36 @@
+<div class="aviso-fondo anuncio-fondo" @onkeydown="ManejarTeclaAsync">
+    <div class="aviso anuncio @(EsDerrota ? "anuncio-derrota" : "")" role="alertdialog" aria-modal="true" aria-labelledby="titulo-resultado" aria-describedby="texto-resultado">
+        <img src="@SimbolosPiezas.De("Rey", ColorPieza)" alt="" />
+        <h2 id="titulo-resultado">@Titulo</h2>
+        <p id="texto-resultado">@Motivo</p>
+
+        <div class="aviso-acciones">
+            <button type="button" class="boton boton-secundario" @ref="BotonVerTablero" @onclick="() => OnCerrar.InvokeAsync()">Ver tablero</button>
+            <button type="button" class="boton boton-primario" @onclick="() => OnNuevaPartida.InvokeAsync()">Jugar otra vez</button>
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Titulo { get; set; } = "";
+    [Parameter, EditorRequired] public string Motivo { get; set; } = "";
+    [Parameter] public string ColorPieza { get; set; } = "Blanco";
+    [Parameter] public bool EsDerrota { get; set; }
+    [Parameter] public EventCallback OnNuevaPartida { get; set; }
+    [Parameter] public EventCallback OnCerrar { get; set; }
+
+    private ElementReference BotonVerTablero;
+
+    // El foco arranca en la opción que no descarta la partida.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+            await BotonVerTablero.FocusAsync();
+    }
+
+    private async Task ManejarTeclaAsync(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape")
+            await OnCerrar.InvokeAsync();
+    }
+}
